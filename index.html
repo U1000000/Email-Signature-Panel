@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Posta İmza Paneli</title>
+  <style>
+    :root {
+      --bg: #1a1a1a;
+      --bg2: #222222;
+      --card: #2b2b2b;
+      --text: #e8edf5;
+      --muted: #b8bec7;
+      --primary: #0d5c63;
+      --secondary: #44a1a0;
+      --border: #434343;
+      --field-bg: #1f1f1f;
+      --field-border: #4f4f4f;
+      --field-text: #e7edf5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    textarea {
+      scrollbar-width: thin;
+      scrollbar-color: #6a6f78 #232323;
+    }
+
+    html::-webkit-scrollbar,
+    textarea::-webkit-scrollbar {
+      width: 12px;
+    }
+
+    html::-webkit-scrollbar-track,
+    textarea::-webkit-scrollbar-track {
+      background: linear-gradient(180deg, #202020 0%, #2a2a2a 100%);
+    }
+
+    html::-webkit-scrollbar-thumb,
+    textarea::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #575d66 0%, #707782 100%);
+      border-radius: 10px;
+      border: 2px solid #202020;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    html::-webkit-scrollbar-thumb:hover,
+    textarea::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #666d78 0%, #808895 100%);
+      border-color: #292929;
+    }
+
+    html::-webkit-scrollbar-thumb:active,
+    textarea::-webkit-scrollbar-thumb:active {
+      background: linear-gradient(180deg, #767f8c 0%, #949daa 100%);
+    }
+
+    html::-webkit-scrollbar-button,
+    textarea::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 500px at -20% -20%, rgba(255, 255, 255, 0.07), transparent 50%),
+        radial-gradient(900px 500px at 110% 10%, rgba(255, 255, 255, 0.05), transparent 45%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      animation: riseIn 0.5s ease both;
+      backdrop-filter: blur(3px);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+
+    .intro {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: span 2;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .label-row label {
+      margin: 0;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid #5d636f;
+      background: #2d3238;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #e9edf3;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    .toggle-switch.is-on {
+      background: linear-gradient(90deg, #0d5c63, #44a1a0);
+      border-color: #44a1a0;
+      box-shadow: 0 0 0 3px rgba(68, 161, 160, 0.16);
+    }
+
+    .toggle-switch.is-on::after {
+      transform: translateX(18px);
+      background: #ffffff;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #c0cede;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--field-border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-size: 14px;
+      color: var(--field-text);
+      background: var(--field-bg);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    input[type="file"] {
+      padding: 8px 10px;
+    }
+
+    input:focus {
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 3px rgba(68, 161, 160, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .preview-wrap {
+      margin-top: 14px;
+      border: 1px dashed #5f5f5f;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #202020 0%, #262626 100%);
+      padding: 14px;
+      overflow-x: auto;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .preview-wrap:hover {
+      border-color: #44a1a0;
+      box-shadow: 0 0 0 2px rgba(68, 161, 160, 0.18);
+    }
+
+    .right-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .right-head h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    button {
+      border: none;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--secondary) 100%);
+      color: #fff;
+      border-radius: 9px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .action-btn {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .action-btn .btn-label {
+      display: inline-block;
+      transition: opacity 0.26s ease;
+    }
+
+    .action-btn.is-success .btn-label {
+      opacity: 0;
+    }
+
+    .action-btn::after {
+      content: "✓";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #eafff9;
+      background: rgba(255, 255, 255, 0.12);
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+    }
+
+    .action-btn.is-success::after {
+      animation: tickFade 1.35s ease forwards;
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    button:hover {
+      opacity: 0.98;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(68, 161, 160, 0.28);
+    }
+
+    .button-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .preview-copy-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .button-alt {
+      background: linear-gradient(90deg, #444444 0%, #5f5f5f 100%);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 560px;
+      resize: none;
+      border: 1px solid var(--field-border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #d7e4f3;
+      background: #1a1a1a;
+    }
+
+    .hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .footer-note {
+      max-width: 1200px;
+      margin: 14px auto 0;
+      text-align: center;
+      color: #a4aab2;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      animation: riseIn 0.5s ease both;
+    }
+
+    #signaturePreview {
+      transform-origin: left top;
+    }
+
+    #signaturePreview .live-value {
+      display: block;
+    }
+
+    #signaturePreview span.live-value {
+      display: inline;
+    }
+
+    .text-flow {
+      animation: textFlow 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: letter-spacing, filter;
+    }
+
+    @keyframes riseIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes textFlow {
+      from {
+        letter-spacing: 0.9px;
+        filter: blur(0.9px);
+      }
+      to {
+        letter-spacing: 0;
+        filter: blur(0);
+      }
+    }
+
+    @keyframes tickFade {
+      0% {
+        opacity: 0;
+        transform: scale(0.78);
+      }
+      22% {
+        opacity: 0;
+        transform: scale(0.78);
+      }
+      42% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      72% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.08);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+
+      textarea {
+        min-height: 300px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="panel">
+      <h1>İmza Üretme Paneli</h1>
+      <p class="intro">
+        Aşağıdaki bilgileri doldurunuz. Sistem, herkes için aynı şablona özel HTML imza oluşturur.
+      </p>
+
+      <div class="fields">
+        <div class="field full">
+          <label for="fullName">Ad Soyad</label>
+          <input id="fullName" value="" />
+        </div>
+        <div class="field full">
+          <label for="logoFile">Logo Dosyası (PNG/JPG)</label>
+          <input id="logoFile" type="file" accept="image/png,image/jpeg,image/jpg,image/webp" />
+          <small class="hint">Önerilen logo boyutu: 120x120 px (1:1 oran, kare).</small>
+        </div>
+        <div class="field full">
+          <label for="logoUrl">Logo URL (isteğe bağlı)</label>
+          <input id="logoUrl" placeholder="https://..." value="" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="title">Pozisyon</label>
+            <label class="toggle-switch is-on"><input id="showTitle" type="checkbox" checked /></label>
+          </div>
+          <input id="title" value="" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="department">Departman</label>
+            <label class="toggle-switch is-on"><input id="showDepartment" type="checkbox" checked /></label>
+          </div>
+          <input id="department" value="" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="phone">Telefon (T)</label>
+            <label class="toggle-switch is-on"><input id="showPhone" type="checkbox" checked /></label>
+          </div>
+          <input id="phone" value="" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="mobile">Mobil (M)</label>
+            <label class="toggle-switch is-on"><input id="showMobile" type="checkbox" checked /></label>
+          </div>
+          <input id="mobile" value="" />
+        </div>
+        <div class="field full">
+          <div class="label-row">
+            <label for="email">E-posta</label>
+            <label class="toggle-switch is-on"><input id="showEmail" type="checkbox" checked /></label>
+          </div>
+          <input id="email" value="E-posta" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="website">Web Sitesi</label>
+            <label class="toggle-switch is-on"><input id="showWebsite" type="checkbox" checked /></label>
+          </div>
+          <input id="website" value="www.sirketadi.com" />
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="address">Adres (kısa)</label>
+            <label class="toggle-switch is-on"><input id="showAddress" type="checkbox" checked /></label>
+          </div>
+          <input id="address" value="Adres" />
+        </div>
+      </div>
+
+      <div class="preview-wrap">
+        <div id="signaturePreview"></div>
+      </div>
+      <div class="preview-copy-row">
+        <button id="copyPreviewBtn" class="button-alt action-btn" type="button"><span class="btn-label">Önizlemeyi Kopyala</span></button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="right-head">
+        <h2>Kopyalanabilir HTML</h2>
+        <div class="button-row">
+          <button id="exportBtn" class="button-alt action-btn" type="button"><span class="btn-label">HTML Dışa Aktar</span></button>
+          <button id="copyBtn" class="action-btn" type="button"><span class="btn-label">HTML Kopyala</span></button>
+        </div>
+      </div>
+      <textarea id="htmlOutput" readonly></textarea>
+      <p class="hint">
+        Bu kodu Gmail/Outlook imza alanına HTML olarak yapıştırabilir ya da önce tarayıcıda seçip kopyalayabilirsiniz.
+      </p>
+    </section>
+  </div>
+  <p class="footer-note">Made by Umur with love <3</p>
+
+  <script>
+    const fields = {
+      fullName: document.getElementById("fullName"),
+      logoUrl: document.getElementById("logoUrl"),
+      title: document.getElementById("title"),
+      department: document.getElementById("department"),
+      phone: document.getElementById("phone"),
+      mobile: document.getElementById("mobile"),
+      email: document.getElementById("email"),
+      website: document.getElementById("website"),
+      address: document.getElementById("address")
+    };
+    const logoFileInput = document.getElementById("logoFile");
+    const toggles = {
+      showTitle: document.getElementById("showTitle"),
+      showDepartment: document.getElementById("showDepartment"),
+      showPhone: document.getElementById("showPhone"),
+      showMobile: document.getElementById("showMobile"),
+      showEmail: document.getElementById("showEmail"),
+      showWebsite: document.getElementById("showWebsite"),
+      showAddress: document.getElementById("showAddress")
+    };
+
+    const previewEl = document.getElementById("signaturePreview");
+    const htmlOutput = document.getElementById("htmlOutput");
+    const exportBtn = document.getElementById("exportBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const copyPreviewBtn = document.getElementById("copyPreviewBtn");
+    let uploadedLogoDataUrl = "";
+
+    function esc(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function normalizeWebsite(value) {
+      const cleaned = value.trim();
+      if (!cleaned) return { label: "", href: "" };
+      const href = cleaned.startsWith("http://") || cleaned.startsWith("https://")
+        ? cleaned
+        : "https://" + cleaned;
+      return { label: cleaned.replace(/^https?:\/\//, ""), href };
+    }
+
+    function initialsFromName(name) {
+      const parts = name.trim().split(/\s+/).filter(Boolean);
+      if (!parts.length) return "?";
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function getLogoSrc(data) {
+      const fromFile = uploadedLogoDataUrl.trim();
+      if (fromFile) return fromFile;
+      return (data.logoUrl || "").trim();
+    }
+
+    function signatureHTML(data) {
+      const safeName = esc(data.fullName || "Çalışan Adı");
+      const safeTitle = esc(data.title || "Pozisyon");
+      const safeDepartment = esc(data.department || "Departman");
+      const safePhone = esc(data.phone || "-");
+      const safeMobile = esc(data.mobile || "-");
+      const safeEmail = esc(data.email || "E-posta");
+      const safeAddress = esc(data.address || "Adres");
+      const web = normalizeWebsite(data.website || "www.sirketadi.com");
+      const safeWebLabel = esc(web.label || "www.sirketadi.com");
+      const safeWebHref = esc(web.href || "https://www.sirketadi.com");
+      const initials = esc(initialsFromName(data.fullName || ""));
+      const logoSrc = getLogoSrc(data);
+      const safeLogoSrc = esc(logoSrc);
+      const titleRow = data.showTitle ? `<div style="font-size:11px;line-height:1.4;color:#1f2937;padding-top:2px;">${safeTitle}</div>` : "";
+      const departmentRow = data.showDepartment ? `<div style="font-size:10px;line-height:1.4;color:#4b5563;">${safeDepartment}</div>` : "";
+      const phoneRow = data.showPhone ? `<div style="font-size:11px;line-height:1.5;color:#1f2937;"><strong style="color:#0d5c63;">T:</strong> ${safePhone}</div>` : "";
+      const mobileRow = data.showMobile ? `<div style="font-size:11px;line-height:1.5;color:#1f2937;"><strong style="color:#0d5c63;">M:</strong> ${safeMobile}</div>` : "";
+      const emailRow = data.showEmail ? `<div style="font-size:11px;line-height:1.5;"><a href="mailto:${safeEmail}" style="color:#0d5c63;text-decoration:none;">${safeEmail}</a></div>` : "";
+      const websiteRow = data.showWebsite ? `<div style="font-size:11px;line-height:1.5;"><a href="${safeWebHref}" style="color:#0d5c63;text-decoration:none;">${safeWebLabel}</a></div>` : "";
+      const addressRow = data.showAddress ? `<div style="font-size:10px;line-height:1.4;color:#6b7280;padding-top:3px;">${safeAddress}</div>` : "";
+      const avatarMarkup = logoSrc
+        ? `<img src="${safeLogoSrc}" alt="Logo" style="width:58px;height:58px;border-radius:50%;object-fit:cover;display:block;" />`
+        : `<div style="width:58px;height:58px;border-radius:50%;background:#44a1a0;color:#ffffff;font-size:21px;line-height:58px;font-weight:700;text-align:center;">${initials}</div>`;
+
+      return `
+<table border="0" cellpadding="0" cellspacing="0" style="width:420px;font-family:Verdana,Arial,sans-serif;color:#1f2937;">
+  <tr>
+    <td style="padding:0;">
+      <table border="0" cellpadding="0" cellspacing="0" style="width:420px;">
+        <tr>
+          <td style="width:120px;background:#0d5c63;padding:14px 10px 14px 10px;vertical-align:top;">
+            <table border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+              <tr>
+                <td align="center" style="padding-bottom:8px;">
+                  ${avatarMarkup}
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="font-size:11px;line-height:1.2;color:#ffffff;font-weight:700;letter-spacing:0.4px;">
+                  Şirket Adı
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="font-size:9px;line-height:1.4;color:#d7eef0;padding-top:4px;">
+                  Şirket Sloganı
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td style="width:300px;background:#ffffff;padding:12px 14px 10px 16px;vertical-align:top;border-top:1px solid #d5dbe5;border-right:1px solid #d5dbe5;border-bottom:1px solid #d5dbe5;">
+            <div style="font-size:15px;line-height:1.2;font-weight:700;color:#0d5c63;">${safeName}</div>
+            ${titleRow}
+            ${departmentRow}
+            <div style="height:8px;line-height:8px;">&nbsp;</div>
+            ${phoneRow}
+            ${mobileRow}
+            ${emailRow}
+            ${websiteRow}
+            ${addressRow}
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" style="padding:0;">
+            <table border="0" cellpadding="0" cellspacing="0" style="width:420px;">
+              <tr>
+                <td style="height:8px;background:#44a1a0;font-size:0;line-height:0;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>`.trim();
+    }
+
+    function previewHTML() {
+      return `
+<table border="0" cellpadding="0" cellspacing="0" style="width:420px;font-family:Verdana,Arial,sans-serif;color:#1f2937;">
+  <tr>
+    <td style="padding:0;">
+      <table border="0" cellpadding="0" cellspacing="0" style="width:420px;">
+        <tr>
+          <td style="width:120px;background:#0d5c63;padding:14px 10px 14px 10px;vertical-align:top;">
+            <table border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+              <tr>
+                <td align="center" style="padding-bottom:8px;">
+                  <div id="pvAvatarContainer"></div>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="font-size:11px;line-height:1.2;color:#ffffff;font-weight:700;letter-spacing:0.4px;">
+                  Şirket Adı
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="font-size:9px;line-height:1.4;color:#d7eef0;padding-top:4px;">
+                  Şirket Sloganı
+                </td>
+              </tr>
+            </table>
+          </td>
+          <td style="width:300px;background:#ffffff;padding:12px 14px 10px 16px;vertical-align:top;border-top:1px solid #d5dbe5;border-right:1px solid #d5dbe5;border-bottom:1px solid #d5dbe5;">
+            <div id="pvName" class="live-value" style="font-size:15px;line-height:1.2;font-weight:700;color:#0d5c63;">Çalışan Adı</div>
+            <div id="rowTitle" style="font-size:11px;line-height:1.4;color:#1f2937;padding-top:2px;"><span id="pvTitle" class="live-value">Pozisyon</span></div>
+            <div id="rowDepartment" style="font-size:10px;line-height:1.4;color:#4b5563;"><span id="pvDepartment" class="live-value">Departman</span></div>
+            <div style="height:8px;line-height:8px;">&nbsp;</div>
+            <div id="rowPhone" style="font-size:11px;line-height:1.5;color:#1f2937;"><strong style="color:#0d5c63;">T:</strong> <span id="pvPhone" class="live-value">-</span></div>
+            <div id="rowMobile" style="font-size:11px;line-height:1.5;color:#1f2937;"><strong style="color:#0d5c63;">M:</strong> <span id="pvMobile" class="live-value">-</span></div>
+            <div id="rowEmail" style="font-size:11px;line-height:1.5;"><a id="pvEmail" class="live-value" href="mailto:E-posta" style="color:#0d5c63;text-decoration:none;">E-posta</a></div>
+            <div id="rowWebsite" style="font-size:11px;line-height:1.5;"><a id="pvWebsite" class="live-value" href="https://www.sirketadi.com" style="color:#0d5c63;text-decoration:none;">www.sirketadi.com</a></div>
+            <div id="rowAddress" style="font-size:10px;line-height:1.4;color:#6b7280;padding-top:3px;"><span id="pvAddress" class="live-value">Adres</span></div>
+          </td>
+        </tr>
+        <tr>
+          <td colspan="2" style="padding:0;">
+            <table border="0" cellpadding="0" cellspacing="0" style="width:420px;">
+              <tr>
+                <td style="height:8px;background:#44a1a0;font-size:0;line-height:0;">&nbsp;</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>`.trim();
+    }
+
+    function getFormData() {
+      const data = Object.fromEntries(Object.entries(fields).map(([k, el]) => [k, el.value]));
+      Object.entries(toggles).forEach(([k, el]) => {
+        data[k] = el.checked;
+      });
+      return data;
+    }
+
+    function animateTextIfChanged(el, next) {
+      if (!el || el.textContent === next) return;
+      el.textContent = next;
+      el.classList.remove("text-flow");
+      void el.offsetWidth;
+      el.classList.add("text-flow");
+    }
+
+    function updatePreview(data) {
+      const safeName = data.fullName || "Çalışan Adı";
+      const safeTitle = data.title || "Pozisyon";
+      const safeDepartment = data.department || "Departman";
+      const safePhone = data.phone || "-";
+      const safeMobile = data.mobile || "-";
+      const safeEmail = data.email || "E-posta";
+      const safeAddress = data.address || "Adres";
+      const web = normalizeWebsite(data.website || "www.sirketadi.com");
+      const webLabel = web.label || "www.sirketadi.com";
+      const webHref = web.href || "https://www.sirketadi.com";
+      const initials = initialsFromName(data.fullName || "");
+      const logoSrc = getLogoSrc(data);
+
+      const avatarEl = document.getElementById("pvAvatarContainer");
+      if (avatarEl) {
+        if (logoSrc) {
+          avatarEl.innerHTML = `<img src="${esc(logoSrc)}" alt="Logo" style="width:58px;height:58px;border-radius:50%;object-fit:cover;display:block;" />`;
+        } else {
+          avatarEl.innerHTML = `<div id="pvInitials" class="live-value" style="width:58px;height:58px;border-radius:50%;background:#44a1a0;color:#ffffff;font-size:21px;line-height:58px;font-weight:700;text-align:center;">${esc(initials)}</div>`;
+        }
+      }
+      if (!logoSrc) {
+        animateTextIfChanged(document.getElementById("pvInitials"), initials);
+      }
+      animateTextIfChanged(document.getElementById("pvName"), safeName);
+      animateTextIfChanged(document.getElementById("pvTitle"), safeTitle);
+      animateTextIfChanged(document.getElementById("pvDepartment"), safeDepartment);
+      animateTextIfChanged(document.getElementById("pvPhone"), safePhone);
+      animateTextIfChanged(document.getElementById("pvMobile"), safeMobile);
+      animateTextIfChanged(document.getElementById("pvEmail"), safeEmail);
+      animateTextIfChanged(document.getElementById("pvWebsite"), webLabel);
+      animateTextIfChanged(document.getElementById("pvAddress"), safeAddress);
+
+      const emailEl = document.getElementById("pvEmail");
+      const websiteEl = document.getElementById("pvWebsite");
+      const rowPhoneEl = document.getElementById("rowPhone");
+      const rowMobileEl = document.getElementById("rowMobile");
+      const rowEmailEl = document.getElementById("rowEmail");
+      const rowWebsiteEl = document.getElementById("rowWebsite");
+      const rowAddressEl = document.getElementById("rowAddress");
+      const rowTitleEl = document.getElementById("rowTitle");
+      const rowDepartmentEl = document.getElementById("rowDepartment");
+      if (emailEl) emailEl.href = "mailto:" + safeEmail;
+      if (websiteEl) websiteEl.href = webHref;
+      if (rowTitleEl) rowTitleEl.style.display = data.showTitle ? "block" : "none";
+      if (rowDepartmentEl) rowDepartmentEl.style.display = data.showDepartment ? "block" : "none";
+      if (rowPhoneEl) rowPhoneEl.style.display = data.showPhone ? "block" : "none";
+      if (rowMobileEl) rowMobileEl.style.display = data.showMobile ? "block" : "none";
+      if (rowEmailEl) rowEmailEl.style.display = data.showEmail ? "block" : "none";
+      if (rowWebsiteEl) rowWebsiteEl.style.display = data.showWebsite ? "block" : "none";
+      if (rowAddressEl) rowAddressEl.style.display = data.showAddress ? "block" : "none";
+    }
+
+    function update() {
+      const data = getFormData();
+      const html = signatureHTML(data);
+      updatePreview(data);
+      htmlOutput.value = html;
+    }
+
+    function animateButtonSuccess(button) {
+      button.classList.remove("is-success");
+      void button.offsetWidth;
+      button.classList.add("is-success");
+      setTimeout(() => {
+        button.classList.remove("is-success");
+      }, 1300);
+    }
+
+    function syncToggleVisual(inputEl) {
+      const wrapper = inputEl.closest(".toggle-switch");
+      if (!wrapper) return;
+      wrapper.classList.toggle("is-on", inputEl.checked);
+    }
+
+    Object.values(fields).forEach((el) => {
+      el.addEventListener("input", update);
+    });
+    Object.values(toggles).forEach((el) => {
+      syncToggleVisual(el);
+      el.addEventListener("change", () => {
+        syncToggleVisual(el);
+        update();
+      });
+    });
+
+    logoFileInput.addEventListener("change", (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        uploadedLogoDataUrl = "";
+        update();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedLogoDataUrl = typeof reader.result === "string" ? reader.result : "";
+        update();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(htmlOutput.value);
+        animateButtonSuccess(copyBtn);
+      } catch {
+        alert("Kopyalama başarısız. HTML kutusunu seçip Ctrl+C yapabilirsiniz.");
+      }
+    });
+
+    exportBtn.addEventListener("click", () => {
+      const blob = new Blob([htmlOutput.value], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "email-signature.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      animateButtonSuccess(exportBtn);
+    });
+
+    copyPreviewBtn.addEventListener("click", async () => {
+      const html = htmlOutput.value;
+      const text = previewEl.innerText;
+
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        try {
+          const item = new ClipboardItem({
+            "text/html": new Blob([html], { type: "text/html" }),
+            "text/plain": new Blob([text], { type: "text/plain" })
+          });
+          await navigator.clipboard.write([item]);
+          animateButtonSuccess(copyPreviewBtn);
+          return;
+        } catch {
+          // Fallback to execCommand path below.
+        }
+      }
+
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(previewEl);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        const ok = document.execCommand("copy");
+        selection.removeAllRanges();
+        if (ok) {
+          animateButtonSuccess(copyPreviewBtn);
+        } else {
+          alert("Önizleme kopyalanamadı. Manuel seçip Ctrl+C yapabilirsiniz.");
+        }
+      } catch {
+        alert("Önizleme kopyalanamadı. Manuel seçip Ctrl+C yapabilirsiniz.");
+      }
+    });
+
+    previewEl.innerHTML = previewHTML();
+    update();
+  </script>
+</body>
+</html>
